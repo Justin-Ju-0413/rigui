@@ -1,94 +1,82 @@
-# 日规 rigui
+# 日规 · Rigui
 
-移动端优先的 AI 日程计划 PWA。说一句「下周二下午3点和老王开会」，自动生成日程——时间、地点、重复、提醒都解析好，确认即入库。
+<a name="日规-rigui"></a>
 
-- 自然语言创建日程（OpenAI 兼容 API，数据仅存本地）
-- **AI 对话首页**：多轮对话管理日程——建/查/改/删日程、目标排期、周报小结，写操作经预览确认，对话记录本地持久化
-- 月/周/日/列表视图（对话页旁的「日程」入口），冲突检测
-- 目标驱动排期：目标拆解为任务（各自每周次数/时长），一键排满未来一周空闲时段，删除级联清理
-- AI 智能周报：月视图本周简报——完成率、目标/任务进度、时间分布、空闲与冲突分析，可一键生成 AI 总结
-- Web 通知提醒（前台调度约 30s 触发；Service Worker 处理通知点击）；周报自动推送（每周日可自定义时间/开关）
-- ICS 导出（兼容 Apple/Google 日历）、JSON 备份导入导出
-- 桌面应用（Electron）：独立窗口、系统通知、保存对话框，`npm run build:app` 打包 .app/.dmg
-- 液态玻璃 UI（Apple Liquid Glass 风格）：暖色极光墙纸 + 高光带/渐变边缘光玻璃面板 + 指针跟随光泽 + 弹性动效（月视图格子轻 blur 变体控制性能）
+[English](README.en.md)
 
-## Screenshots / 演示
-
-| 月视图 / Month | 列表视图 / List |
-|---|---|
-| ![Month view](docs/screenshots/month.png) | ![List view](docs/screenshots/list.png) |
+日规把一句“明天下午三点开会”变成可以核对、修改再保存的日程。也可以直接在日历上安排时间，查找冲突，把每周目标排进空档。先用一条虚构的日程试试它如何保存和查找记录。
 
 ## 快速开始
 
-```bash
-npm install
-npm run dev
+准备 Git、Node.js 22.22.2 或更新的 22.x 版本，以及 npm。手动建日程无需账号或模型密钥。
+
+```sh
+git clone https://github.com/Justin-Ju-0413/rigui.git
+cd rigui
+npm ci
+npm run build
+npm run preview -- --host 127.0.0.1
 ```
 
-浏览器打开后：设置页填入 API 地址 / Key / 模型（支持任意 OpenAI 兼容端点：DeepSeek、OpenAI、本地 vLLM 等）。
+1. 打开终端显示的本机网址。首页是“对话”，点导航里的“日程”打开月视图，再点今天的日期。
+2. 点日视图右上角的 **+**（“新建”），把标题填为 **整理本周笔记**。核对日期和起止时间，点“保存”。
+3. 打开“列表”，在“今天”里找到 **整理本周笔记**。刷新页面，记录仍在。这个过程在浏览器本地完成。[手动创建的浏览器测试](e2e/views.spec.ts)
+
+<a name="screenshots--演示"></a>
+
+![日规移动端月视图示意，日期格下方是日程、目标、列表和设置导航](docs/screenshots/month.png)
+
+*仓库早期版本的月视图截图，点日期可进入日视图。当前版本的导航还提供“对话”入口。* [列表截图](docs/screenshots/list.png)
+
+## 用一句话创建日程
+
+在“设置”填写 OpenAI 兼容服务的 API 地址、Key 和模型名，保存后回到“对话”。可以使用支持浏览器跨域请求的云端服务，也可以使用自己运行的兼容模型端点。
+
+输入 **明天下午三点到四点整理本周笔记**。若模型返回创建动作，预览卡会列出标题和时间。检查“明天”是否是你希望的日期，必要时修改，再点“确认创建”。取消卡片会保留对话，日历里不会新增这条事件。没有配置模型时，聊天会提示先到设置页配置，仍可以按上面的步骤手动创建。[对话实现](src/ai/chat.ts) · [模拟模型的创建测试](e2e/chat.spec.ts)
+
+## 安排与复盘
+
+| 想做的事 | 使用入口 |
+| --- | --- |
+| 检查日程和冲突 | 在月、周、日或列表视图查看事件。在日视图编辑时间、重复规则和提醒，重叠时表单会提示冲突。 |
+| 给每周目标留出时间 | 在“目标”里设置任务、每周次数与时长。选择“排期一周”，检查建议时段后确认，任务会出现在日历里。[排期实现](src/planner/schedule.ts) |
+| 回顾本周 | “日程”月视图的“本周简报”用本地记录统计完成率和时间分布。可另选“AI 分析”，让配置的模型解读统计。[周报实现](src/ai/weeklyReport.ts) |
+| 备份或带走事件 | 在“设置”导出事件 JSON，用同一格式导入另一份日规。ICS 可导出本月或全部事件，供其他日历读取。JSON 备份的范围是事件，目标、设置和聊天记录单独保存在本机。[导入导出实现](src/pages/SettingsView.tsx) |
+
+<a name="limitations--限制"></a>
+
+## 数据和提醒
+
+日程、目标、对话和已保存的模型设置（包括 API Key）存在当前浏览器或 Electron 用户配置的 IndexedDB 中。发送 AI 对话时，浏览器会向选定服务的 `/chat/completions` 发送带密钥的请求。模型接收输入、当前时间和时区，以及最多 20 条近期上下文消息。查询日程或目标所得的名称、时间、地点等也可能进入后续对话。AI 周报会发送统计资料。Electron 通过主进程向同一服务发出请求。[请求实现](src/llm/client.ts) · [模型配置](src/hooks/useLLMSettings.ts) · [安全说明](SECURITY.md)
+
+浏览器通知需要授权，并依靠打开的页面约每 30 秒检查一次。每周简报通知可以在“设置”里调整。桌面端最小化时可发系统通知，彻底退出后提醒停止。页面关闭后，Service Worker 可以处理已显示通知的点击。[提醒调度](src/notify/foreground.ts)
 
 ## 桌面应用（Electron）
 
-同一套代码可打包为 macOS / Windows / Linux 桌面应用，数据仍存本地 IndexedDB（位于系统应用数据目录）。
+`npm run dev:app` 启动 Vite 和 Electron 窗口。`npm run build:app` 打包当前平台，产物在 `release/`。仓库配置了 macOS DMG、Windows NSIS 和 Linux AppImage，也提供 `npx electron-builder --win` 和 `--linux` 目标。桌面版的 ICS 和 JSON 导出使用系统保存对话框。本地 macOS 包默认未签名，公开分发需另行签名及公证。[打包配置](package.json) · [已发布版本](https://github.com/Justin-Ju-0413/rigui/releases)
 
-```bash
-npm run dev:app   # 开发：vite 热更新 + Electron 窗口
-npm run build:app # 打包当前平台安装包（macOS 产出 release/日规.dmg）
-```
+<a name="技术栈"></a>
+<a name="开发"></a>
+<a name="verification--验证"></a>
 
-- 通知走系统通知（窗口最小化也能收到，点击聚焦窗口）；退出应用后无后台提醒
-- ICS / JSON 导出弹系统保存对话框
-- 跨平台打包：`npx electron-builder --win` / `--linux`
-- 分发提示：本地打包未签名，首次启动需右键「打开」；对外分发需 Apple Developer 证书签名/公证
+## 开发与验证
 
-## 技术栈
+浏览器版使用 React、TypeScript、Vite、Tailwind CSS、Dexie 和 PWA Service Worker。开发时运行 `npm run dev` 可热更新。若开发模式下首次打开列表看不到刚保存的事件，可用“快速开始”的生产预览在同一份构建中复核保存与刷新。仓库提供以下检查。
 
-Vite / React 19 / TypeScript / Tailwind 4 / Dexie(IndexedDB) / vite-plugin-pwa / Electron
-
-## 开发
-
-```bash
-npm test          # 单元测试
-npm run test:e2e  # E2E（mock LLM）
-npm run perf      # 性能基准（blur 层预算 / FPS / longtask）
-npm run lint && npm run build
-```
-
-## Verification / 验证
-
-```bash
-npm ci
+```sh
 npm run lint
 npm test
 npm run build
+npx playwright install chromium
 npm run test:e2e
 ```
 
-E2E 使用 mock LLM；Pull Request 上的 CI 应保持绿色。性能相关改动另运行 `npm run perf`。
+端到端测试用模拟模型回复检查预览、确认和保存，另测未配置与请求失败的情况。模型对真实语言的理解需单独评估。改动布局或动画时可用 `npm run perf` 检查帧率和长任务。GitHub CI 在 Ubuntu 上运行安装、lint、单元测试及生产构建。[端到端测试](e2e) · [CI 工作流](.github/workflows/ci.yml)
 
-## Current status / 当前状态
+<a name="current-status--当前状态"></a>
+<a name="roadmap--路线图"></a>
+<a name="license"></a>
 
-- 定位：local-first AI scheduling / planning product。
-- 已实现自然语言日程、冲突检测、目标/任务自动排期、周报、通知、备份、PWA 和 Electron 桌面端。
-- 当前进入稳定化阶段，优先数据可靠性、提醒行为、跨平台打包和导入导出兼容。
+## 维护与许可
 
-## Roadmap / 路线图
-
-- ✅ v1：自然语言创建 + 冲突检测 + 四视图 + 通知 + 导出
-- ✅ v2：目标驱动自动排期（目标卡 + 排期一周 + 级联删除）
-- ✅ v3：智能分析（AI 周报）
-- 后续重点：解析准确性、自动排期可解释性、通知可靠性、备份恢复、桌面端稳定性和 Release 流程。
-- 不无节制扩张新的规划系统；新增能力应先证明能改善既有日程工作流。
-
-## Limitations / 限制
-
-- 日程和设置默认存储在本地 IndexedDB；跨设备同步目前依赖 JSON/ICS 导入导出。
-- Web 通知依赖浏览器运行状态和操作系统权限；退出桌面应用后不会继续后台提醒。
-- 自然语言解析和 AI 周报依赖用户配置的第三方 provider，其可用性、成本与数据政策不由本项目控制。
-- Electron 分发包默认未签名；公开分发前需要对应平台的签名与公证。
-
-安全边界和漏洞报告方式见 [SECURITY.md](SECURITY.md)。
-
-## License
-
-MIT
+当前维护重点是时间解析、排期正确性、通知、备份恢复和跨平台发布。可从更新记录核对哪些变动已发布，进一步的操作见使用指南。[更新记录](CHANGELOG.md) · [使用指南](docs/usage.md) · [MIT 许可证](LICENSE)
