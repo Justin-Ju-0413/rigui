@@ -14,7 +14,8 @@
 git clone https://github.com/Justin-Ju-0413/rigui.git
 cd rigui
 npm ci
-npm run dev
+npm run build
+npm run preview -- --host 127.0.0.1
 ```
 
 1. 打开终端显示的本机网址。首页是“对话”，点导航里的“日程”打开月视图，再点今天的日期。
@@ -60,7 +61,7 @@ npm run dev
 
 ## 开发与验证
 
-浏览器版使用 React、TypeScript、Vite、Tailwind CSS、Dexie 和 PWA Service Worker。开始开发后可以运行以下检查。
+浏览器版使用 React、TypeScript、Vite、Tailwind CSS、Dexie 和 PWA Service Worker。开发时运行 `npm run dev` 可热更新。若开发模式下首次打开列表看不到刚保存的事件，可用“快速开始”的生产预览在同一份构建中复核保存与刷新。仓库提供以下检查。
 
 ```sh
 npm run lint

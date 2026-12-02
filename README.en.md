@@ -16,7 +16,8 @@ You’ll need Git, Node.js 22.22.2 or a later 22.x release, and npm. Manual sche
 git clone https://github.com/Justin-Ju-0413/rigui.git
 cd rigui
 npm ci
-npm run dev
+npm run build
+npm run preview -- --host 127.0.0.1
 ```
 
 1. Open the local URL printed by Vite. The app opens on **对话** (Chat). Choose **日程** (Calendar), then select today’s date on the month grid.
@@ -64,7 +65,7 @@ Browser reminders require notification permission and an open page. The schedule
 
 ## Development and verification
 
-The browser app uses React, TypeScript, Vite, Tailwind CSS, Dexie, and a PWA service worker. Run the following checks from the project directory.
+The browser app uses React, TypeScript, Vite, Tailwind CSS, Dexie, and a PWA service worker. Use `npm run dev` for hot reload. If a newly saved event is missing on your first visit to List in development mode, repeat the save-and-refresh check using the production preview above. Run the following checks from the project directory.
 
 ```sh
 npm run lint
